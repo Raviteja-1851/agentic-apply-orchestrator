@@ -1,0 +1,9 @@
+name = "notion-review-relay"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+ROUTINE_URL = "https://example.com/your-agent-webhook"
+ALLOWED_EVENTS = "page.created,page.properties_updated"
+DATA_SOURCE_ID = "<your-notion-data-source-id>"
+DATABASE_ID = "<your-notion-database-id>"
