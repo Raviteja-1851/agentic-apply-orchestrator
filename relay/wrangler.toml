@@ -1,7 +1,25 @@
 name = "notion-review-relay"
 main = "src/index.js"
-compatibility_date = "2025-01-01"
+compatibility_date = "2026-12-06"
 
+# Logs and traces for the deployed Worker. Log lines are structured JSON.
+# Do not log the request path: it contains RELAY_PATH_SECRET.
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
+
+# Non-secret routing config only. Placeholders below are intentional.
+# Set these with `wrangler secret put` (never in this file):
+#   ROUTINE_WEBHOOK_SECRET
+#   NOTION_VERIFICATION_TOKEN
+#   RELAY_PATH_SECRET
 [vars]
 ROUTINE_URL = "https://example.com/your-agent-webhook"
 ALLOWED_EVENTS = "page.created,page.properties_updated"

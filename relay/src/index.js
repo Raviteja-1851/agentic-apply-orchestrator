@@ -7,6 +7,14 @@
 
 const enc = new TextEncoder();
 
+// Structured logs only. Never include the request path (it embeds RELAY_PATH_SECRET),
+// the webhook body, the verification token, or the bearer secret.
+function log(level, event, fields) {
+  const line = JSON.stringify(fields ? { event, ...fields } : { event });
+  if (level === "error") console.error(line);
+  else console.log(line);
+}
+
 async function hmacHex(key, body) {
   const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", k, enc.encode(body));
@@ -21,7 +29,10 @@ function safeEqual(a, b) {
 }
 
 async function forward(env, payload) {
-  if (!env.ROUTINE_WEBHOOK_SECRET) { console.log("ROUTINE_WEBHOOK_SECRET not set; dropping"); return; }
+  if (!env.ROUTINE_WEBHOOK_SECRET) {
+    log("error", "routine_secret_missing");
+    return;
+  }
   const res = await fetch(env.ROUTINE_URL, {
     method: "POST",
     headers: {
@@ -30,7 +41,7 @@ async function forward(env, payload) {
     },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) console.log("routine responded", res.status);
+  if (!res.ok) log("error", "routine_forward_failed", { status: res.status });
 }
 
 export default {
@@ -49,7 +60,7 @@ export default {
     //    Forward it to the routine so the agent can read it and hand it to the user
     //    (also visible in `wrangler tail`). No signature exists yet at this point.
     if (body.verification_token) {
-      console.log("NOTION_HANDSHAKE_RECEIVED");
+      log("info", "notion_handshake");
       ctx.waitUntil(forward(env, { source: "notion-handshake", verification_token: body.verification_token }));
       return new Response("ok", { status: 200 });
     }
